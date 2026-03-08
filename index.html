@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Recallify – Chemistry Mastery</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0c0f; --surface: #111419; --surface2: #181d24; --border: #1f2733;
+    --accent: #00e5a0; --accent2: #0077ff; --danger: #ff4d6d; --warn: #ffc840;
+    --text: #e8edf5; --muted: #5a6679; --radius: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: .4;
+  }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* LOGIN */
+  #loginScreen { align-items: center; justify-content: center; background: radial-gradient(ellipse 80% 60% at 50% 0%, #001a33 0%, var(--bg) 70%); }
+  .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 52px 48px; width: min(420px, 90vw); animation: fadeUp .6s ease both; box-shadow: 0 32px 80px #000a; }
+  .login-logo { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; letter-spacing: -1px; color: var(--accent); margin-bottom: 4px; }
+  .login-tagline { color: var(--muted); font-size: .78rem; margin-bottom: 36px; }
+  .field-label { font-size: .7rem; color: var(--muted); letter-spacing: .08em; margin-bottom: 8px; }
+  .field-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 13px 16px; color: var(--text); font-family: 'DM Mono', monospace; font-size: .88rem; outline: none; transition: border .2s; margin-bottom: 20px; }
+  .field-input:focus { border-color: var(--accent); }
+  .field-input.error { border-color: var(--danger) !important; }
+  .login-error { background: #ff4d6d18; border: 1px solid #ff4d6d40; border-radius: 8px; padding: 10px 14px; font-size: .75rem; color: var(--danger); margin-bottom: 16px; display: none; }
+  .login-error.show { display: block; animation: fadeUp .2s ease; }
+  .btn-primary { width: 100%; background: var(--accent); color: #000; border: none; border-radius: 10px; padding: 14px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; cursor: pointer; transition: opacity .2s, transform .15s; }
+  .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .login-hint { font-size: .7rem; color: var(--muted); margin-top: 14px; text-align: center; }
+
+  /* NAV */
+  .topnav { display: flex; align-items: center; justify-content: space-between; padding: 16px 32px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px); }
+  .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.35rem; color: var(--accent); letter-spacing: -0.5px; }
+  .nav-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .nav-btn { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 14px; font-family: 'DM Mono', monospace; font-size: .75rem; cursor: pointer; transition: border-color .2s, color .2s; }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nav-btn.active-tab { border-color: var(--accent); color: var(--accent); background: #00e5a010; }
+  .nav-btn.logout:hover { border-color: var(--danger); color: var(--danger); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: .85rem; color: #000; }
+
+  /* DASHBOARD */
+  #dashScreen { background: var(--bg); }
+  .dash-body { padding: 32px; max-width: 1160px; margin: 0 auto; }
+  .dash-header { margin-bottom: 28px; }
+  .dash-header h1 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.9rem; letter-spacing: -1px; }
+  .dash-header p { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; transition: border-color .2s; }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2rem; color: var(--accent); }
+  .stat-label { font-size: .7rem; color: var(--muted); margin-top: 4px; }
+  .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 16px; }
+  .units-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 36px; }
+  .unit-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; cursor: pointer; transition: border-color .2s, transform .2s, box-shadow .2s; position: relative; overflow: hidden; }
+  .unit-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent-unit, #00e5a0) 0%, transparent 60%); opacity: 0; transition: opacity .25s; }
+  .unit-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 12px 32px #00000066; }
+  .unit-card:hover::before { opacity: .06; }
+  .unit-icon { font-size: 1.6rem; margin-bottom: 10px; }
+  .unit-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; margin-bottom: 14px; }
+  .unit-bar-bg { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .unit-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 1s cubic-bezier(.2,.8,.3,1); }
+  .unit-pct { font-size: .7rem; color: var(--muted); margin-top: 6px; }
+  .unit-qs { font-size: .66rem; color: var(--muted); margin-top: 2px; opacity: .7; }
+  .heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 6px; }
+  .heatmap-cell { aspect-ratio: 1; border-radius: 4px; background: var(--surface2); }
+  .heatmap-legend { display: flex; align-items: center; gap: 6px; font-size: .65rem; color: var(--muted); }
+  .heat-swatch { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* QUIZ SELECT */
+  #quizSelectScreen { background: var(--bg); }
+  .quiz-select-body { padding: 32px; max-width: 860px; margin: 0 auto; }
+  .topic-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+  .topic-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; cursor: pointer; transition: background .15s; }
+  .topic-header:hover { background: var(--surface2); }
+  .topic-header-left { display: flex; align-items: center; gap: 14px; }
+  .topic-badge { background: var(--border); border-radius: 6px; padding: 3px 10px; font-size: .7rem; color: var(--muted); }
+  .topic-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .95rem; }
+  .topic-arrow { color: var(--muted); transition: transform .2s; font-size: .8rem; }
+  .topic-row.open .topic-arrow { transform: rotate(90deg); }
+  .subtopics { display: none; padding: 0 22px 16px; }
+  .topic-row.open .subtopics { display: block; }
+  .subtopic-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .subtopic-item:last-child { border-bottom: none; }
+  .subtopic-name { font-size: .82rem; }
+  .btn-start-quiz { background: var(--accent); color: #000; border: none; border-radius: 7px; padding: 7px 16px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: .75rem; cursor: pointer; transition: opacity .2s; }
+  .btn-start-quiz:hover { opacity: .85; }
+  .weak-toggle-row { display: flex; align-items: center; gap: 12px; padding: 16px 22px; background: #ff4d6d10; border: 1px solid #ff4d6d30; border-radius: var(--radius); margin-bottom: 24px; }
+  .toggle-switch { width: 42px; height: 22px; border-radius: 99px; background: var(--border); position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+  .toggle-switch.on { background: var(--danger); }
+  .toggle-knob { width: 16px; height: 16px; background: #fff; border-radius: 50%; position: absolute; top: 3px; left: 3px; transition: left .2s; }
+  .toggle-switch.on .toggle-knob { left: 23px; }
+  .weak-toggle-label { font-size: .8rem; }
+  .weak-toggle-label span { color: var(--danger); font-weight: 500; }
+
+  /* QUIZ */
+  #quizScreen { background: var(--bg); align-items: center; justify-content: center; padding: 24px; }
+  .quiz-shell { width: min(680px, 100%); animation: fadeUp .4s ease both; }
+  .quiz-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; gap: 8px; }
+  .quiz-timer { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; color: var(--accent); min-width: 52px; }
+  .quiz-timer.danger { color: var(--danger); animation: pulse .5s infinite alternate; }
+  .quiz-points { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .9rem; color: var(--warn); }
+  .quiz-streak { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); }
+  .quiz-exit-btn { background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: .72rem; cursor: pointer; transition: border-color .2s, color .2s; white-space: nowrap; }
+  .quiz-exit-btn:hover { border-color: var(--danger); color: var(--danger); }
+  .question-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 34px; margin-bottom: 20px; }
+  .q-meta { font-size: .68rem; color: var(--muted); margin-bottom: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .q-text { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 1.08rem; line-height: 1.65; }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .option-btn { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 15px 16px; color: var(--text); font-family: 'DM Mono', monospace; font-size: .82rem; cursor: pointer; text-align: left; transition: border-color .15s, background .15s, transform .1s; display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); background: #00e5a008; transform: translateY(-2px); }
+  .option-btn.correct { border-color: var(--accent); background: #00e5a018; color: var(--accent); }
+  .option-btn.incorrect { border-color: var(--danger); background: #ff4d6d18; color: var(--danger); }
+  .option-btn:disabled { cursor: default; }
+  .option-letter { width: 22px; height: 22px; border-radius: 5px; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: 600; flex-shrink: 0; margin-top: 1px; }
+  .feedback-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-top: 16px; font-size: .82rem; line-height: 1.7; display: none; }
+  .feedback-box.show { display: block; animation: fadeUp .3s ease; }
+  .feedback-box.correct-fb { border-color: var(--accent); color: var(--accent); }
+  .feedback-box.incorrect-fb { border-color: var(--danger); }
+  .feedback-box .correct-ans { color: var(--accent); font-weight: 600; }
+  .difficulty-row { margin-top: 16px; display: none; }
+  .difficulty-row.show { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .diff-label { font-size: .72rem; color: var(--muted); }
+  .diff-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; color: var(--text); font-family: 'DM Mono', monospace; font-size: .75rem; cursor: pointer; transition: all .15s; }
+  .diff-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .quiz-progress-bar { height: 3px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 24px; }
+  .quiz-progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
+
+  /* QUIT MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: #000b; z-index: 500; display: flex; align-items: center; justify-content: center; padding: 24px; animation: fadeIn .15s ease; }
+  .modal-overlay.hidden { display: none; }
+  .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 36px 32px; width: min(400px, 100%); text-align: center; box-shadow: 0 24px 64px #000c; animation: fadeUp .2s ease; }
+  .modal-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; margin-bottom: 10px; }
+  .modal-body { color: var(--muted); font-size: .82rem; line-height: 1.6; margin-bottom: 28px; }
+  .modal-actions { display: flex; gap: 12px; justify-content: center; }
+  .btn-danger { background: var(--danger); color: #fff; border: none; border-radius: 10px; padding: 12px 24px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: .88rem; cursor: pointer; transition: opacity .2s; }
+  .btn-danger:hover { opacity: .85; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* RESULTS */
+  #resultsScreen { background: var(--bg); overflow-y: auto; }
+  .results-page { max-width: 820px; margin: 0 auto; padding: 40px 32px; }
+  /* Score hero */
+  .results-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 40px; margin-bottom: 24px; display: flex; align-items: center; gap: 32px; flex-wrap: wrap; animation: fadeUp .5s ease both; }
+  .results-score-big { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 5rem; line-height: 1; flex-shrink: 0; }
+  .results-hero-stats { flex: 1; min-width: 200px; }
+  .results-hero-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; margin-bottom: 16px; }
+  .results-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; font-size: .75rem; white-space: nowrap; }
+  .chip.green { border-color: #00e5a040; color: var(--accent); background: #00e5a010; }
+  .chip.red { border-color: #ff4d6d40; color: var(--danger); background: #ff4d6d10; }
+  .chip.blue { border-color: #0077ff40; color: var(--accent2); background: #0077ff10; }
+  .chip.yellow { border-color: #ffc84040; color: var(--warn); background: #ffc84010; }
+  /* Tabs */
+  .results-tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 20px; animation: fadeUp .5s .1s ease both; opacity: 0; animation-fill-mode: both; }
+  .results-tab { flex: 1; background: transparent; border: none; border-radius: 9px; padding: 10px 16px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: .78rem; cursor: pointer; transition: background .15s, color .15s; text-align: center; }
+  .results-tab.active { background: var(--surface2); color: var(--text); }
+  .results-panel { display: none; animation: fadeUp .25s ease; }
+  .results-panel.active { display: block; }
+  /* Q breakdown table */
+  .breakdown-table { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; animation: fadeUp .5s .15s ease both; }
+  .breakdown-row { display: grid; grid-template-columns: 28px 1fr 80px 110px; align-items: start; gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: .78rem; }
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-row.header { color: var(--muted); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; background: var(--surface2); padding: 10px 20px; }
+  .breakdown-row.correct-row { background: #00e5a004; }
+  .breakdown-row.incorrect-row { background: #ff4d6d04; }
+  .bd-num { font-weight: 700; color: var(--muted); font-size: .72rem; }
+  .bd-q { line-height: 1.5; }
+  .bd-q .bd-explanation { color: var(--muted); font-size: .72rem; margin-top: 3px; display: none; }
+  .breakdown-row:hover .bd-explanation { display: block; }
+  .bd-result { font-weight: 700; }
+  .bd-result.ok { color: var(--accent); }
+  .bd-result.no { color: var(--danger); }
+  .bd-next { color: var(--muted); font-size: .72rem; line-height: 1.4; }
+  .bd-next .next-date { color: var(--accent2); font-size: .75rem; font-weight: 600; }
+  .bd-next .interval-badge { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 7px; font-size: .65rem; margin-top: 3px; }
+  /* Review timeline */
+  .timeline-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .timeline-group { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .timeline-group:last-child { border-bottom: none; }
+  .timeline-date { font-family: 'Syne', sans-serif; font-weight: 700; font-size: .82rem; color: var(--accent2); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .timeline-date .tl-badge { background: var(--accent2); color: #000; border-radius: 5px; padding: 1px 8px; font-size: .65rem; font-weight: 700; }
+  .timeline-q { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: .78rem; line-height: 1.5; }
+  .timeline-q:last-child { border-bottom: none; }
+  .tl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .btn-secondary { background: transparent; border: 1px solid var(--border); border-radius: 10px; padding: 12px 24px; color: var(--text); font-family: 'Syne', sans-serif; font-weight: 600; font-size: .88rem; cursor: pointer; transition: border-color .2s; }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ADD QUESTION */
+  #addQuestionScreen { background: var(--bg); }
+  .add-body { padding: 32px; max-width: 680px; margin: 0 auto; }
+  .add-form { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px; }
+  .form-row { margin-bottom: 20px; }
+  .form-select { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; color: var(--text); font-family: 'DM Mono', monospace; font-size: .85rem; outline: none; transition: border .2s; }
+  .form-select:focus { border-color: var(--accent); }
+  .options-add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .correct-radio { display: flex; align-items: center; gap: 6px; font-size: .7rem; color: var(--muted); margin-top: 6px; cursor: pointer; }
+  .correct-radio input { accent-color: var(--accent); }
+
+
+  /* QUESTION BANK */
+  #bankScreen { background: var(--bg); }
+  .bank-body { padding: 32px; max-width: 980px; margin: 0 auto; }
+  .bank-filter-row { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .bank-search { flex: 1; min-width: 200px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 16px; color: var(--text); font-family: "DM Mono", monospace; font-size: .85rem; outline: none; transition: border .2s; }
+  .bank-search:focus { border-color: var(--accent); }
+  .bank-unit-filter { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; color: var(--text); font-family: "DM Mono", monospace; font-size: .8rem; outline: none; cursor: pointer; }
+  .bank-count { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  .bank-unit-section { margin-bottom: 28px; }
+  .bank-unit-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .bank-unit-icon { font-size: 1.2rem; }
+  .bank-unit-name { font-family: "Syne", sans-serif; font-weight: 700; font-size: 1rem; }
+  .bank-unit-badge { background: var(--border); border-radius: 6px; padding: 2px 10px; font-size: .7rem; color: var(--muted); }
+  .bank-q-list { display: flex; flex-direction: column; gap: 10px; }
+  .bank-q-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .bank-q-header { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; cursor: pointer; }
+  .bank-q-header:hover { background: var(--surface2); }
+  .bank-q-num { font-size: .68rem; color: var(--muted); flex-shrink: 0; padding-top: 2px; min-width: 26px; }
+  .bank-q-text { flex: 1; font-size: .85rem; line-height: 1.5; font-family: "Syne", sans-serif; font-weight: 600; }
+  .bank-q-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .bank-q-accuracy { font-size: .7rem; border-radius: 5px; padding: 2px 9px; border: 1px solid; }
+  .bank-q-accuracy.good { color: var(--accent); border-color: #00e5a040; background: #00e5a010; }
+  .bank-q-accuracy.mid  { color: var(--warn); border-color: #ffc84040; background: #ffc84010; }
+  .bank-q-accuracy.bad  { color: var(--danger); border-color: #ff4d6d40; background: #ff4d6d10; }
+  .bank-q-accuracy.none { color: var(--muted); border-color: var(--border); }
+  .bank-q-expand { font-size: .75rem; color: var(--muted); transition: transform .2s; flex-shrink: 0; }
+  .bank-q-card.expanded .bank-q-expand { transform: rotate(90deg); }
+  .bank-q-detail { display: none; border-top: 1px solid var(--border); padding: 16px 18px; background: var(--surface2); }
+  .bank-q-card.expanded .bank-q-detail { display: block; animation: fadeUp .2s ease; }
+  .bank-q-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .bank-opt { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); font-size: .78rem; line-height: 1.4; }
+  .bank-opt.is-correct { border-color: var(--accent); background: #00e5a010; color: var(--accent); }
+  .bank-opt-letter { width: 18px; height: 18px; border-radius: 4px; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: .62rem; font-weight: 700; flex-shrink: 0; }
+  .bank-q-explanation { font-size: .78rem; color: var(--muted); line-height: 1.6; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; }
+  .bank-q-explanation strong { color: var(--warn); }
+  .bank-q-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .bank-stat-chip { font-size: .7rem; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; }
+  .bank-delete-btn { background: #ff4d6d18; border: 1px solid #ff4d6d40; color: var(--danger); border-radius: 8px; padding: 8px 18px; font-family: "Syne", sans-serif; font-weight: 700; font-size: .78rem; cursor: pointer; transition: background .15s; }
+  .bank-delete-btn:hover { background: #ff4d6d30; border-color: var(--danger); }
+  .bank-empty { text-align: center; padding: 48px 24px; color: var(--muted); font-size: .85rem; }
+  .delete-modal-overlay { position: fixed; inset: 0; background: #000b; z-index: 600; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .delete-modal-overlay.hidden { display: none; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .5; } }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  .toast { position: fixed; bottom: 28px; right: 28px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; font-size: .8rem; z-index: 9000; animation: fadeUp .3s ease; box-shadow: 0 8px 24px #000a; max-width: 320px; line-height: 1.5; }
+  .toast.green { border-color: var(--accent); color: var(--accent); }
+  .toast.red { border-color: var(--danger); color: var(--danger); }
+  /* Reveal explanation on hover/touch */
+  .breakdown-row:hover .bd-explanation,
+  .breakdown-row:focus-within .bd-explanation { display: block !important; }
+  @media (max-width: 620px) {
+    .options-grid, .options-add-grid { grid-template-columns: 1fr; }
+    .dash-body, .quiz-select-body, .add-body, .results-page, .bank-body { padding: 16px; }
+    .topnav { padding: 12px 16px; }
+    .login-card { padding: 36px 24px; }
+    .results-hero { padding: 24px; gap: 16px; }
+    .results-score-big { font-size: 3.5rem; }
+    .breakdown-row { grid-template-columns: 24px 1fr 70px; }
+    .breakdown-row .bd-next { display: none; }
+    .breakdown-row.header .bd-next { display: none; }
+    .nav-actions { gap: 8px; }
+    .bank-q-options { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="loginScreen" class="screen active">
+  <div class="login-card">
+    <div class="login-logo">Recallify</div>
+    <div class="login-tagline">Chemistry mastery through spaced repetition</div>
+    <div class="field-label">USERNAME</div>
+    <input class="field-input" id="loginUser" type="text" placeholder="Enter username" autocomplete="username" />
+    <div class="field-label">PASSWORD</div>
+    <input class="field-input" id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password"
+      onkeydown="if(event.key==='Enter') doLogin()" />
+    <div class="login-error" id="loginError"></div>
+    <button class="btn-primary" onclick="doLogin()">Continue →</button>
+    <div class="login-hint">New accounts are created automatically on first sign in.</div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="dashScreen" class="screen">
+  <nav class="topnav">
+    <div class="nav-logo">Recallify</div>
+    <div class="nav-actions">
+      <button class="nav-btn active-tab" onclick="nav('dashScreen')">Dashboard</button>
+      <button class="nav-btn" onclick="nav('quizSelectScreen')">Quiz</button>
+      <button class="nav-btn" onclick="nav('bankScreen')">Question Bank</button>
+      <button class="nav-btn" onclick="nav('addQuestionScreen')">+ Add</button>
+      <div class="avatar" id="av1">?</div>
+      <button class="nav-btn logout" onclick="doLogout()">Log out</button>
+    </div>
+  </nav>
+  <div class="dash-body">
+    <div class="dash-header">
+      <h1>Welcome back, <span id="greetName">–</span> 👋</h1>
+      <p>Here's your Chemistry mastery overview.</p>
+    </div>
+    <div class="stats-row" id="statsRow"></div>
+    <div class="section-title">Chemistry Units</div>
+    <div class="units-grid" id="unitsGrid"></div>
+    <div class="section-title">Activity – Last 28 Days</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;max-width:440px">
+      <div class="heatmap-grid" id="heatmapGrid"></div>
+      <div class="heatmap-legend" style="margin-top:10px">
+        <div class="heat-swatch" style="background:var(--surface2)"></div>None
+        <div class="heat-swatch" style="background:#00e5a040"></div>
+        <div class="heat-swatch" style="background:#00e5a080"></div>
+        <div class="heat-swatch" style="background:var(--accent)"></div>High
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ QUIZ SELECT ══ -->
+<div id="quizSelectScreen" class="screen">
+  <nav class="topnav">
+    <div class="nav-logo">Recallify</div>
+    <div class="nav-actions">
+      <button class="nav-btn" onclick="nav('dashScreen')">Dashboard</button>
+      <button class="nav-btn active-tab" onclick="nav('quizSelectScreen')">Quiz</button>
+      <button class="nav-btn" onclick="nav('bankScreen')">Question Bank</button>
+      <button class="nav-btn" onclick="nav('addQuestionScreen')">+ Add</button>
+      <div class="avatar" id="av2">?</div>
+      <button class="nav-btn logout" onclick="doLogout()">Log out</button>
+    </div>
+  </nav>
+  <div class="quiz-select-body">
+    <div class="dash-header">
+      <h1>Select a Topic</h1>
+      <p>Choose a unit to start your quiz session.</p>
+    </div>
+    <div class="weak-toggle-row">
+      <div class="toggle-switch" id="weakToggle" onclick="toggleWeak()"><div class="toggle-knob"></div></div>
+      <div class="weak-toggle-label">Show only <span>Weak Topics</span> (accuracy &lt; 50%)</div>
+    </div>
+    <div id="syllabusTree"></div>
+  </div>
+</div>
+
+<!-- ══ QUIT MODAL ══ -->
+<div class="modal-overlay hidden" id="quitModal">
+  <div class="modal-box">
+    <div class="modal-title">Abandon this quiz?</div>
+    <div class="modal-body">Your progress on this session will be lost.<br>Questions you've already answered will still be saved.</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeQuitModal()">Keep Going</button>
+      <button class="btn-danger" onclick="confirmQuit()">Abandon Quiz</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ QUIZ ══ -->
+<div id="quizScreen" class="screen" style="background:var(--bg)">
+  <div class="quiz-shell" style="width:min(680px,100%);margin:auto;padding:24px;animation:fadeUp .4s ease both">
+    <div class="quiz-topbar">
+      <div class="quiz-timer" id="quizTimer">10</div>
+      <div class="quiz-streak">🔥 <span id="streakCount">0</span> streak</div>
+      <div class="quiz-points" id="quizPoints">⚡ 0 pts</div>
+      <button class="quiz-exit-btn" onclick="openQuitModal()">✕ Exit Quiz</button>
+    </div>
+    <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizProgressFill" style="width:0%"></div></div>
+    <div class="question-card">
+      <div class="q-meta" id="qMeta">–</div>
+      <div class="q-text" id="qText">Loading…</div>
+    </div>
+    <div class="options-grid" id="optionsGrid"></div>
+    <div class="feedback-box" id="feedbackBox"></div>
+    <div class="difficulty-row" id="diffRow">
+      <span class="diff-label">How hard was this?</span>
+      <button class="diff-btn" onclick="rateDiff(1)">1 Hard</button>
+      <button class="diff-btn" onclick="rateDiff(2)">2</button>
+      <button class="diff-btn" onclick="rateDiff(3)">3 OK</button>
+      <button class="diff-btn" onclick="rateDiff(4)">4</button>
+      <button class="diff-btn" onclick="rateDiff(5)">5 Easy</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RESULTS ══ -->
+<div id="resultsScreen" class="screen">
+  <div class="results-page">
+    <!-- Hero -->
+    <div class="results-hero" id="resultsHero">
+      <div class="results-score-big" id="resultsScore" style="color:var(--accent)">–</div>
+      <div class="results-hero-stats">
+        <div class="results-hero-title" id="resultsTitle">Quiz Complete</div>
+        <div class="results-chips" id="resultsChips"></div>
+      </div>
+    </div>
+    <!-- Tabs -->
+    <div class="results-tabs">
+      <button class="results-tab active" onclick="switchTab('tabBreakdown',this)">Question Breakdown</button>
+      <button class="results-tab" onclick="switchTab('tabReview',this)">Review Schedule</button>
+    </div>
+    <!-- Panel: Breakdown -->
+    <div class="results-panel active" id="tabBreakdown">
+      <div class="breakdown-table" id="breakdownTable"></div>
+    </div>
+    <!-- Panel: Review Schedule -->
+    <div class="results-panel" id="tabReview">
+      <div class="timeline-list" id="timelineList"></div>
+    </div>
+    <!-- Actions -->
+    <div style="display:flex;gap:12px;margin-top:24px;flex-wrap:wrap">
+      <button class="btn-secondary" onclick="nav('quizSelectScreen')">← Try Another Quiz</button>
+      <button class="btn-primary" style="flex:1;max-width:200px" onclick="nav('dashScreen')">Dashboard →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADD QUESTION ══ -->
+<div id="addQuestionScreen" class="screen">
+  <nav class="topnav">
+    <div class="nav-logo">Recallify</div>
+    <div class="nav-actions">
+      <button class="nav-btn" onclick="nav('dashScreen')">Dashboard</button>
+      <button class="nav-btn" onclick="nav('quizSelectScreen')">Quiz</button>
+      <button class="nav-btn" onclick="nav('bankScreen')">Question Bank</button>
+      <button class="nav-btn active-tab" onclick="nav('addQuestionScreen')">+ Add</button>
+      <div class="avatar" id="av3">?</div>
+      <button class="nav-btn logout" onclick="doLogout()">Log out</button>
+    </div>
+  </nav>
+  <div class="add-body">
+    <div class="dash-header"><h1>Add a Question</h1><p>Add your own Chemistry questions to your personal bank.</p></div>
+    <div class="add-form">
+      <div class="form-row">
+        <div class="field-label">UNIT</div>
+        <select class="form-select" id="addUnit">
+          <option value="0">Unit 1 – Stoichiometry</option>
+          <option value="1">Unit 2 – Atomic Structure</option>
+          <option value="2">Unit 3 – Bonding</option>
+          <option value="3">Unit 4 – Energetics</option>
+          <option value="4">Unit 5 – Redox Reactions</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="field-label">QUESTION TEXT</div>
+        <textarea class="field-input" id="addQText" rows="3" placeholder="e.g. What is the oxidation state of Mn in KMnO₄?"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="field-label">ANSWER OPTIONS</div>
+        <div class="options-add-grid">
+          <div><input class="field-input" id="addOpt0" placeholder="Option A" /><label class="correct-radio"><input type="radio" name="cr" value="0" /> Correct</label></div>
+          <div><input class="field-input" id="addOpt1" placeholder="Option B" /><label class="correct-radio"><input type="radio" name="cr" value="1" /> Correct</label></div>
+          <div><input class="field-input" id="addOpt2" placeholder="Option C" /><label class="correct-radio"><input type="radio" name="cr" value="2" /> Correct</label></div>
+          <div><input class="field-input" id="addOpt3" placeholder="Option D" /><label class="correct-radio"><input type="radio" name="cr" value="3" /> Correct</label></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field-label">EXPLANATION (shown on wrong answer)</div>
+        <textarea class="field-input" id="addExplain" rows="2" placeholder="Brief explanation of the correct answer."></textarea>
+      </div>
+      <button class="btn-primary" onclick="saveQuestion()">Save Question →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DELETE CONFIRM MODAL ══ -->
+<div class="delete-modal-overlay hidden" id="deleteModal">
+  <div class="modal-box">
+    <div class="modal-title">Delete this question?</div>
+    <div class="modal-body" id="deleteModalBody">This cannot be undone. All progress data for this question will also be removed.</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn-danger" onclick="confirmDelete()">Delete Question</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ QUESTION BANK ══ -->
+<div id="bankScreen" class="screen">
+  <nav class="topnav">
+    <div class="nav-logo">Recallify</div>
+    <div class="nav-actions">
+      <button class="nav-btn" onclick="nav('dashScreen')">Dashboard</button>
+      <button class="nav-btn" onclick="nav('quizSelectScreen')">Quiz</button>
+      <button class="nav-btn active-tab" onclick="nav('bankScreen')">Question Bank</button>
+      <button class="nav-btn" onclick="nav('addQuestionScreen')">+ Add</button>
+      <div class="avatar" id="av5">?</div>
+      <button class="nav-btn logout" onclick="doLogout()">Log out</button>
+    </div>
+  </nav>
+  <div class="bank-body">
+    <div class="dash-header">
+      <h1>Question Bank</h1>
+      <p>Browse, review, and manage all questions across every unit.</p>
+    </div>
+    <div class="bank-filter-row">
+      <input class="bank-search" id="bankSearch" type="text" placeholder="Search questions…" oninput="renderBank()" />
+      <select class="bank-unit-filter" id="bankUnitFilter" onchange="renderBank()">
+        <option value="-1">All Units</option>
+        <option value="0">⚗️ Stoichiometry</option>
+        <option value="1">⚛️ Atomic Structure</option>
+        <option value="2">🔗 Bonding</option>
+        <option value="3">🔥 Energetics</option>
+        <option value="4">⚡ Redox Reactions</option>
+      </select>
+      <span class="bank-count" id="bankCount"></span>
+    </div>
+    <div id="bankContent"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  UNITS
+// ══════════════════════════════════════════
+const UNITS = [
+  { name:'Stoichiometry',    icon:'⚗️',  color:'#00e5a0', subtopics:['Mole Concept','Empirical Formula','Limiting Reagents','Percentage Yield','Concentration'] },
+  { name:'Atomic Structure', icon:'⚛️',  color:'#0077ff', subtopics:['Electron Configuration','Isotopes','Quantum Numbers','Periodic Trends','Line Spectra'] },
+  { name:'Bonding',          icon:'🔗',  color:'#ff9f40', subtopics:['Ionic Bonds','Covalent Bonds','VSEPR Theory','Intermolecular Forces','Giant Structures'] },
+  { name:'Energetics',       icon:'🔥',  color:'#ff4d6d', subtopics:['Enthalpy Changes',"Hess's Law",'Bond Enthalpies','Entropy','Gibbs Energy'] },
+  { name:'Redox Reactions',  icon:'⚡',  color:'#a259ff', subtopics:['Oxidation States','Half Equations','Electrochemical Cells','Standard Potentials','Electrolysis'] },
+];
+
+// ══════════════════════════════════════════
+//  SEED QUESTIONS  (correct index = 0-based)
+// ══════════════════════════════════════════
+const SEED = [
+  // Stoichiometry
+  {unit:0,text:'What is the mass of 0.25 moles of MgCO₃? (Ar: Mg=24, C=12, O=16)',options:['21.0 g','84.0 g','42.0 g','10.5 g'],correct:0,explanation:'Mr(MgCO₃)=84. Mass = 0.25×84 = 21.0 g.'},
+  {unit:0,text:'How many atoms are present in 0.5 moles of monatomic Neon gas?',options:['3.01×10²³','6.02×10²³','1.20×10²⁴','0.5'],correct:0,explanation:'Atoms = 0.5 × 6.02×10²³ = 3.01×10²³.'},
+  {unit:0,text:'What is the percentage by mass of Nitrogen in NH₄NO₃? (Ar: N=14, H=1, O=16)',options:['17.5%','28.0%','35.0%','42.0%'],correct:2,explanation:'Mr=80. Two N atoms: 28 g. %N = 28/80×100 = 35.0%.'},
+  {unit:0,text:'Identify the limiting reactant when 2 mol H₂ react with 2 mol O₂ to form H₂O (2H₂+O₂→2H₂O).',options:['H₂','O₂','H₂O','Neither'],correct:0,explanation:'2 mol H₂ needs only 1 mol O₂. H₂ runs out first.'},
+  {unit:0,text:'A compound has 40% C, 6.7% H, 53.3% O. What is its empirical formula?',options:['CHO','CH₂O','C₂H₄O','CHO₂'],correct:1,explanation:'Ratios C:H:O ≈ 3.33:6.7:3.33 → divide by 3.33 → 1:2:1 → CH₂O.'},
+  {unit:0,text:'What volume of 0.100 mol/dm³ HCl neutralizes 25.0 cm³ of 0.200 mol/dm³ NaOH?',options:['12.5 cm³','25.0 cm³','50.0 cm³','100.0 cm³'],correct:2,explanation:'mol NaOH = 0.005. V(HCl) = 0.005/0.100 = 0.050 dm³ = 50.0 cm³.'},
+  {unit:0,text:'The concentration of a solution with 4 g NaOH in 250 cm³ of water is: (Mr NaOH=40)',options:['0.1 mol/dm³','0.2 mol/dm³','0.4 mol/dm³','1.0 mol/dm³'],correct:2,explanation:'mol = 4/40 = 0.1. c = 0.1/0.250 = 0.4 mol/dm³.'},
+  {unit:0,text:'In CH₄+2O₂→CO₂+2H₂O, what volume of O₂ reacts with 10 L of CH₄?',options:['5 L','10 L','20 L','40 L'],correct:2,explanation:'Mole ratio CH₄:O₂ = 1:2. So 10 L CH₄ requires 20 L O₂.'},
+  {unit:0,text:'If theoretical yield is 10 g and actual yield is 8 g, what is the percentage yield?',options:['125%','80%','20%','18%'],correct:1,explanation:'%yield = (8/10)×100 = 80%.'},
+  {unit:0,text:'How many molecules are in 22.4 L of H₂ gas at STP?',options:['6.02×10²²','6.02×10²³','1.20×10²⁴','2.0'],correct:1,explanation:'22.4 L at STP = 1 mole = 6.02×10²³ molecules.'},
+  // Atomic Structure
+  {unit:1,text:'Which of the following atoms has the largest atomic radius?',options:['Li','Na','K','Rb'],correct:3,explanation:'Atomic radius increases down a group. Rb is furthest down Group 1.'},
+  {unit:1,text:'The number of neutrons in ³⁷₁₇Cl is:',options:['17','20','37','54'],correct:1,explanation:'Neutrons = mass number − atomic number = 37 − 17 = 20.'},
+  {unit:1,text:'Which orbital is filled immediately after the 3p orbital?',options:['3d','4s','4p','4d'],correct:1,explanation:'Aufbau order: 3p → 4s → 3d. The 4s is lower energy than 3d.'},
+  {unit:1,text:'What is the electronic configuration of Mg²⁺?',options:['1s²2s²2p⁶3s²','1s²2s²2p⁶','1s²2s²2p⁴','1s²2s²2p⁶3s¹'],correct:1,explanation:'Mg (Z=12) loses 2 electrons → [Ne] = 1s²2s²2p⁶.'},
+  {unit:1,text:'Which block of the periodic table contains the transition metals?',options:['s-block','p-block','d-block','f-block'],correct:2,explanation:'Transition metals fill d-orbitals → d-block (Groups 3–12).'},
+  {unit:1,text:'First ionisation energy generally increases across a period due to:',options:['Increased shielding','Increased nuclear charge','Decreased nuclear charge','Increased atomic radius'],correct:1,explanation:'More protons, same shielding → stronger pull on outer electrons → higher IE.'},
+  {unit:1,text:'How many unpaired electrons are in a ground-state Nitrogen atom (Z=7)?',options:['1','2','3','0'],correct:2,explanation:'N: 1s²2s²2p³. Three 2p electrons in separate orbitals (Hund\'s rule) → 3 unpaired.'},
+  {unit:1,text:'Which of the following is an isotope of ¹²C?',options:['¹²N','¹³C','¹⁴N','¹¹B'],correct:1,explanation:'Isotopes have the same atomic number (Z=6). ¹³C has 6 protons and 7 neutrons.'},
+  {unit:1,text:'What is the shape of an s orbital?',options:['Dumbbell','Spherical','Cloverleaf','Linear'],correct:1,explanation:'s orbitals (l=0) are spherically symmetric around the nucleus.'},
+  {unit:1,text:'The line spectrum of hydrogen provides evidence for:',options:['Neutrons','Quantised energy levels','The nucleus','Electron spin'],correct:1,explanation:'Discrete spectral lines arise because electrons transition between fixed energy levels.'},
+  // Bonding
+  {unit:2,text:'Which of the following molecules is polar?',options:['CO₂','CH₄','NH₃','BF₃'],correct:2,explanation:'NH₃ has a lone pair creating asymmetry → net dipole moment → polar.'},
+  {unit:2,text:'What is the bond angle in a water molecule (H₂O)?',options:['180°','120°','109.5°','104.5°'],correct:3,explanation:'Two lone pairs on O repel bonding pairs more strongly, reducing angle to ~104.5°.'},
+  {unit:2,text:'Which bond is the most polar?',options:['H–F','H–Cl','H–Br','H–I'],correct:0,explanation:'F is the most electronegative element → greatest electronegativity difference → most polar.'},
+  {unit:2,text:'What type of solid is Diamond?',options:['Ionic','Molecular covalent','Giant covalent','Metallic'],correct:2,explanation:'Diamond is a giant covalent structure — each C is covalently bonded to 4 others.'},
+  {unit:2,text:'Which intermolecular force is the strongest?',options:['London dispersion','Dipole–dipole','Hydrogen bonding','Ion–dipole'],correct:2,explanation:'Hydrogen bonding (between H and F/O/N) is stronger than dispersion or dipole–dipole forces.'},
+  {unit:2,text:'The geometry of PCl₅ is:',options:['Octahedral','Trigonal bipyramidal','Tetrahedral','Square planar'],correct:1,explanation:'5 bonding pairs, 0 lone pairs → trigonal bipyramidal (VSEPR).'},
+  {unit:2,text:'Which molecule violates the octet rule?',options:['H₂O','SF₆','NH₃','CH₄'],correct:1,explanation:'S in SF₆ has 6 bonding pairs = 12 electrons around it, exceeding the octet.'},
+  {unit:2,text:'Graphite conducts electricity because of:',options:['Ionic bonds','Delocalised electrons','Weak van der Waals forces','Mobile ions'],correct:1,explanation:'Each C in graphite forms 3 covalent bonds; the 4th electron is delocalised and free to carry charge.'},
+  {unit:2,text:'Which substance contains both ionic and covalent bonds?',options:['NaCl','NaOH','CH₃Cl','SiO₂'],correct:1,explanation:'NaOH has Na⁺ and OH⁻ (ionic), but within OH⁻ there is a covalent O–H bond.'},
+  {unit:2,text:'A coordinate (dative covalent) bond is formed when:',options:['Electrons are shared equally','Both electrons come from one atom','Electrons are transferred','Atoms lose electrons to a sea'],correct:1,explanation:'In a dative bond, one atom donates both electrons of the shared pair (e.g. NH₄⁺ formation).'},
+  // Energetics
+  {unit:3,text:'A reaction releases Q=500 J to the surroundings. The sign of ΔH for the system is:',options:['ΔH = +500 J','ΔH = −500 J','ΔH = 0','Cannot determine'],correct:1,explanation:'Heat released to surroundings means the system loses energy → ΔH is negative (exothermic).'},
+  {unit:3,text:'The standard enthalpy of formation of an element in its standard state is:',options:['100 kJ/mol','0 kJ/mol','−100 kJ/mol','Depends on element'],correct:1,explanation:'By definition, ΔHf° of any element in its standard state = 0 kJ/mol.'},
+  {unit:3,text:'In an energy-level diagram, if products are lower than reactants, the reaction is:',options:['Endothermic','Exothermic','Spontaneous','At equilibrium'],correct:1,explanation:'Lower products → energy released → exothermic (ΔH < 0).'},
+  {unit:3,text:'Which process is endothermic?',options:['Combustion','Neutralisation','Melting','Condensation'],correct:2,explanation:'Melting requires energy input to overcome intermolecular forces → endothermic.'},
+  {unit:3,text:'Bond breaking is _____, while bond making is _____.', options:['Exothermic, Endothermic','Endothermic, Exothermic','Fast, Slow','Physical, Chemical'],correct:1,explanation:'Breaking bonds requires energy (endothermic); forming bonds releases energy (exothermic).'},
+  {unit:3,text:'Standard enthalpy of combustion is always:',options:['Positive','Negative','Zero','Variable'],correct:1,explanation:'Combustion always releases heat to surroundings → ΔH always negative.'},
+  {unit:3,text:'Average bond enthalpy is measured in:',options:['J','kJ','kJ/mol','kJ/mol²'],correct:2,explanation:'Bond enthalpy is the energy per mole of bonds broken/formed → kJ/mol.'},
+  {unit:3,text:'Entropy (S) is a measure of:',options:['Heat content','Disorder','Reaction rate','Activation energy'],correct:1,explanation:'Entropy quantifies the degree of disorder or randomness in a system.'},
+  {unit:3,text:'For a reaction to be spontaneous at ALL temperatures:',options:['ΔH +, ΔS −','ΔH −, ΔS +','ΔH +, ΔS +','ΔH −, ΔS −'],correct:1,explanation:'ΔG = ΔH − TΔS. For ΔG < 0 at all T: need ΔH < 0 and ΔS > 0.'},
+  {unit:3,text:'The formula for Gibbs Free Energy is:',options:['G = H + TS','G = H − TS','G = T − HS','G = S − TH'],correct:1,explanation:'ΔG = ΔH − TΔS. Negative ΔG indicates a spontaneous process.'},
+  // Redox
+  {unit:4,text:'What is the oxidation state of Oxygen in H₂O₂?',options:['−2','−1','0','+1'],correct:1,explanation:'H is +1 each. For neutral molecule: 2(+1)+2x=0 → x=−1.'},
+  {unit:4,text:'Identify the species oxidised: Mg + Cl₂ → MgCl₂',options:['Mg','Cl₂','Mg²⁺','Cl⁻'],correct:0,explanation:'Mg goes from 0 to +2 → loses electrons → is oxidised.'},
+  {unit:4,text:'A reducing agent:',options:['Gains electrons','Is reduced','Loses electrons','Increases in mass'],correct:2,explanation:'A reducing agent donates electrons to another species (it itself is oxidised).'},
+  {unit:4,text:'In Cr₂O₇²⁻, the oxidation state of Chromium is:',options:['+3','+5','+6','+7'],correct:2,explanation:'2x + 7(−2) = −2 → 2x = 12 → x = +6.'},
+  {unit:4,text:'Which of the following is a redox reaction?',options:['HCl+NaOH→NaCl+H₂O','Ag⁺+Cl⁻→AgCl','Zn+2HCl→ZnCl₂+H₂','CaCO₃→CaO+CO₂'],correct:2,explanation:'Zn: 0→+2 (oxidised); H: +1→0 (reduced) → redox reaction.'},
+  {unit:4,text:'In an electrolytic cell, the cathode is:',options:['Positive','Negative','Neutral','The site of oxidation'],correct:1,explanation:'In electrolytic cells the cathode is the negative electrode where reduction occurs.'},
+  {unit:4,text:'Standard electrode potential (E°) is measured against:',options:['Gold electrode','Standard Hydrogen Electrode','Carbon electrode','Silver electrode'],correct:1,explanation:'The SHE (H⁺/H₂, E°=0.00 V) is the universal reference for electrode potentials.'},
+  {unit:4,text:'A spontaneous redox reaction has a cell potential (Ecell) that is:',options:['Negative','Positive','Zero','Neutral'],correct:1,explanation:'Spontaneous cell: ΔG = −nFEcell < 0 → Ecell must be positive.'},
+  {unit:4,text:'What is the oxidation state of Chlorine in ClO₃⁻?',options:['−1','+1','+3','+5'],correct:3,explanation:'x + 3(−2) = −1 → x = +5.'},
+  {unit:4,text:'The function of a salt bridge is to:',options:['Conduct electrons','Maintain electrical neutrality','Stop the reaction','Increase voltage'],correct:1,explanation:'The salt bridge allows ion flow between half-cells to balance charge without mixing solutions.'},
+];
+
+// ══════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════
+function hp(s) { // simple hash
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+  return h.toString(36);
+}
+function loadUsers() { try { return JSON.parse(localStorage.getItem('rq_users')||'{}'); } catch(e) { return {}; } }
+function saveUsers(u) { try { localStorage.setItem('rq_users', JSON.stringify(u)); } catch(e) {} }
+
+function freshPerf() {
+  return { points:0, streak:0, totalQuizzed:0, unitMastery:UNITS.map(()=>0), activity:Array(28).fill(0) };
+}
+function freshBank() {
+  return SEED.map(q => ({ ...q, ef:2.5, interval:1, n:0, nextReview:Date.now(), correct_count:0, attempt_count:0 }));
+}
+
+let currentUser = null, questionBank = [], userPerf = null;
+
+function doLogin() {
+  const uname = document.getElementById('loginUser').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  const passEl = document.getElementById('loginPass');
+
+  errEl.classList.remove('show');
+  passEl.classList.remove('error');
+
+  if (!uname) { showLoginErr('Please enter a username.'); return; }
+  if (!pass)  { showLoginErr('Please enter a password.'); return; }
+
+  const users = loadUsers();
+  const ph = hp(pass);
+
+  if (users[uname]) {
+    if (users[uname].ph !== ph) {
+      showLoginErr('Incorrect password. Please try again.');
+      passEl.classList.add('error');
+      return;
+    }
+    questionBank = users[uname].bank || freshBank();
+    userPerf = users[uname].perf || freshPerf();
+  } else {
+    questionBank = freshBank();
+    userPerf = freshPerf();
+    users[uname] = { ph, bank: questionBank, perf: userPerf };
+    saveUsers(users);
+    showToast('Account created! Welcome to Recallify.', 'green');
+  }
+
+  currentUser = uname;
+  const init = uname[0].toUpperCase();
+  ['av1','av2','av3','av5'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=init; });
+  document.getElementById('greetName').textContent = uname;
+  nav('dashScreen');
+}
+
+function showLoginErr(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg; el.classList.add('show');
+}
+
+function doLogout() {
+  persist();
+  currentUser = null; questionBank = []; userPerf = null;
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('loginPass').classList.remove('error');
+  showScreen('loginScreen');
+}
+
+function persist() {
+  if (!currentUser) return;
+  const users = loadUsers();
+  if (users[currentUser]) { users[currentUser].bank = questionBank; users[currentUser].perf = userPerf; saveUsers(users); }
+}
+
+// ══════════════════════════════════════════
+//  SM-2
+// ══════════════════════════════════════════
+function sm2(q, quality) {
+  if (quality >= 3) {
+    if (q.n===0) q.interval=1;
+    else if (q.n===1) q.interval=6;
+    else q.interval = Math.round(q.interval * q.ef);
+    q.ef = Math.max(1.3, q.ef + 0.1 - (5-quality)*(0.08+(5-quality)*0.02));
+    q.n++;
+  } else { q.n=0; q.interval=1; }
+  q.nextReview = Date.now() + q.interval*86400000;
+}
+
+// ══════════════════════════════════════════
+//  SCREENS
+// ══════════════════════════════════════════
+function nav(id) {
+  persist();
+  showScreen(id);
+  if (id==='dashScreen') renderDash();
+  if (id==='quizSelectScreen') renderSyllabus();
+  if (id==='bankScreen') renderBank();
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function renderDash() {
+  if (!userPerf) return;
+  const attempted = userPerf.unitMastery.filter(m=>m>0);
+  const avg = attempted.length ? Math.round(attempted.reduce((a,b)=>a+b,0)/attempted.length) : 0;
+  const due = questionBank.filter(q=>q.nextReview <= Date.now()+86400000).length;
+
+  document.getElementById('statsRow').innerHTML = [
+    {val: avg ? avg+'%':'–', label:'Average Mastery'},
+    {val: userPerf.points||0,  label:'Total Points'},
+    {val: userPerf.streak||0,  label:'Day Streak 🔥'},
+    {val: due,                 label:'Due for Review'},
+    {val: questionBank.length, label:'Questions in Bank'},
+  ].map(s=>`<div class="stat-card"><div class="stat-value">${s.val}</div><div class="stat-label">${s.label}</div></div>`).join('');
+
+  document.getElementById('unitsGrid').innerHTML = UNITS.map((u,i)=>{
+    const pct = userPerf.unitMastery[i]||0;
+    const qs = questionBank.filter(q=>q.unit===i);
+    const att = qs.filter(q=>(q.attempt_count||0)>0).length;
+    return `<div class="unit-card" style="--accent-unit:${u.color}" onclick="startQuizUnit(${i})">
+      <div class="unit-icon">${u.icon}</div>
+      <div class="unit-name">${u.name}</div>
+      <div class="unit-bar-bg"><div class="unit-bar-fill" style="width:0%;background:${u.color}" data-pct="${pct}"></div></div>
+      <div class="unit-pct">${pct>0?pct+'% mastery':'Not started yet'}</div>
+      <div class="unit-qs">${att}/${qs.length} questions attempted</div>
+    </div>`;
+  }).join('');
+  setTimeout(()=>{ document.querySelectorAll('.unit-bar-fill').forEach(el=>{ el.style.width=el.dataset.pct+'%'; }); }, 60);
+
+  const lvls = ['var(--surface2)','#00e5a030','#00e5a080','var(--accent)'];
+  document.getElementById('heatmapGrid').innerHTML = (userPerf.activity||Array(28).fill(0)).map(v=>{
+    const l = v===0?0:v<3?1:v<6?2:3;
+    return `<div class="heatmap-cell" style="background:${lvls[l]}" title="${v} answers"></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+//  SYLLABUS
+// ══════════════════════════════════════════
+let weakOnly = false;
+function renderSyllabus() {
+  if (!userPerf) return;
+  document.getElementById('syllabusTree').innerHTML = UNITS.map((u,i)=>{
+    const qs = questionBank.filter(q=>q.unit===i);
+    const weakQs = qs.filter(q=>q.attempt_count>0 && (q.correct_count/q.attempt_count)*100<50);
+    if (weakOnly && weakQs.length===0) return '';
+    const subs = u.subtopics.map(st=>`<div class="subtopic-item"><span class="subtopic-name">${st}</span><button class="btn-start-quiz" onclick="startQuizUnit(${i})">Start →</button></div>`).join('');
+    return `<div class="topic-row" id="tr${i}">
+      <div class="topic-header" onclick="document.getElementById('tr${i}').classList.toggle('open')">
+        <div class="topic-header-left">
+          <span style="font-size:1.2rem">${u.icon}</span>
+          <span class="topic-name">${u.name}</span>
+          <span class="topic-badge">${weakOnly?weakQs.length:qs.length} Qs</span>
+          ${weakQs.length>0?`<span class="topic-badge" style="background:#ff4d6d20;color:var(--danger)">⚠ ${weakQs.length} weak</span>`:''}
+        </div>
+        <span class="topic-arrow">▶</span>
+      </div>
+      <div class="subtopics">${subs}
+        <div style="padding-top:12px"><button class="btn-start-quiz" style="width:100%;text-align:center" onclick="startQuizUnit(${i})">Start Full Unit Quiz →</button></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleWeak() {
+  weakOnly = !weakOnly;
+  document.getElementById('weakToggle').classList.toggle('on', weakOnly);
+  renderSyllabus();
+}
+
+// ══════════════════════════════════════════
+//  QUIZ
+// ══════════════════════════════════════════
+let quizQueue=[], quizIdx=0, quizScore=0, quizStreak=0, quizPoints=0;
+let timerInterval=null, timeLeft=10, diffRated=false, quizResults=[];
+
+function startQuizUnit(unitIdx) {
+  let pool = questionBank.filter(q=>q.unit===unitIdx);
+  if (weakOnly) pool = pool.filter(q=>q.attempt_count>0 && (q.correct_count/q.attempt_count)*100<50);
+  if (pool.length===0) { showToast(weakOnly?'No weak questions yet — complete some quizzes first.':'No questions available.','red'); return; }
+  pool.sort((a,b)=>a.nextReview-b.nextReview);
+  quizQueue = pool.slice(0, Math.min(10, pool.length));
+  quizIdx=0; quizScore=0; quizStreak=0; quizPoints=0; quizResults=[];
+  persist();
+  showScreen('quizScreen');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  if (quizIdx>=quizQueue.length) { endQuiz(); return; }
+  const q = quizQueue[quizIdx];
+  diffRated = false;
+  document.getElementById('qMeta').textContent = `${UNITS[q.unit].name} · Q${quizIdx+1}/${quizQueue.length}`;
+  document.getElementById('qText').innerHTML = q.text;
+  document.getElementById('quizProgressFill').style.width = `${(quizIdx/quizQueue.length)*100}%`;
+  document.getElementById('quizPoints').textContent = `⚡ ${quizPoints} pts`;
+  document.getElementById('streakCount').textContent = quizStreak;
+  document.getElementById('feedbackBox').className = 'feedback-box';
+  document.getElementById('diffRow').className = 'difficulty-row';
+
+  document.getElementById('optionsGrid').innerHTML = q.options.map((opt,i)=>
+    `<button class="option-btn" id="opt${i}" onclick="answerQ(${i})">
+      <span class="option-letter">${['A','B','C','D'][i]}</span><span>${opt}</span>
+    </button>`
+  ).join('');
+
+  clearInterval(timerInterval);
+  timeLeft = 10;
+  const timerEl = document.getElementById('quizTimer');
+  timerEl.textContent = timeLeft; timerEl.classList.remove('danger');
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    if (timeLeft<=3) timerEl.classList.add('danger');
+    if (timeLeft<=0) { clearInterval(timerInterval); timeExpired(); }
+  }, 1000);
+}
+
+function answerQ(selected) {
+  clearInterval(timerInterval);
+  const q = quizQueue[quizIdx];
+  const ok = selected===q.correct;
+  q.attempt_count = (q.attempt_count||0)+1;
+  if (ok) q.correct_count = (q.correct_count||0)+1;
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  document.getElementById(`opt${selected}`).classList.add(ok?'correct':'incorrect');
+  if (!ok) document.getElementById(`opt${q.correct}`).classList.add('correct');
+  quizResults.push({text:q.text, wasCorrect:ok});
+  const fb = document.getElementById('feedbackBox');
+  if (ok) {
+    fb.className='feedback-box show correct-fb'; fb.innerHTML='✓ Correct!';
+    quizScore++; quizStreak++; quizPoints += 10+Math.min(quizStreak*2,20);
+    userPerf.activity[userPerf.activity.length-1]++;
+  } else {
+    fb.className='feedback-box show incorrect-fb';
+    fb.innerHTML=`✗ Incorrect. <span class="correct-ans">Correct: ${q.options[q.correct]}</span>${q.explanation?`<br><span style="color:var(--muted);font-size:.77rem;display:block;margin-top:4px">${q.explanation}</span>`:''}`;
+    quizStreak=0;
+  }
+  document.getElementById('diffRow').className='difficulty-row show';
+}
+
+function timeExpired() {
+  const q = quizQueue[quizIdx];
+  q.attempt_count=(q.attempt_count||0)+1;
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  document.getElementById(`opt${q.correct}`).classList.add('correct');
+  const fb = document.getElementById('feedbackBox');
+  fb.className='feedback-box show incorrect-fb';
+  fb.innerHTML=`⏱ Time's up! <span class="correct-ans">Correct: ${q.options[q.correct]}</span>${q.explanation?`<br><span style="color:var(--muted);font-size:.77rem;display:block;margin-top:4px">${q.explanation}</span>`:''}`;
+  quizStreak=0;
+  quizResults.push({text:q.text, wasCorrect:false});
+  document.getElementById('diffRow').className='difficulty-row show';
+}
+
+function rateDiff(d) {
+  if (diffRated) return; diffRated=true;
+  sm2(quizQueue[quizIdx], d); quizIdx++;
+  setTimeout(renderQuestion, 500);
+}
+
+function endQuiz() {
+  clearInterval(timerInterval);
+  userPerf.points += quizPoints;
+  userPerf.totalQuizzed += quizQueue.length;
+  // Recalculate unit mastery
+  UNITS.forEach((_,i)=>{
+    const qs = questionBank.filter(q=>q.unit===i && (q.attempt_count||0)>0);
+    if (!qs.length) { userPerf.unitMastery[i]=0; return; }
+    userPerf.unitMastery[i] = Math.round(qs.reduce((s,q)=>s+(q.correct_count/q.attempt_count)*100,0)/qs.length);
+  });
+  persist();
+
+  const total = quizQueue.length;
+  const correct = quizResults.filter(r=>r.wasCorrect).length;
+  const pct = Math.round((correct/total)*100);
+  const scoreColor = pct>=80?'var(--accent)':pct>=50?'var(--warn)':'var(--danger)';
+
+  // Hero
+  const scoreEl = document.getElementById('resultsScore');
+  scoreEl.textContent = pct+'%';
+  scoreEl.style.color = scoreColor;
+  document.getElementById('resultsTitle').textContent = pct>=80?'Excellent work! 🎉':pct>=50?'Good effort! 💪':'Keep practising! 📚';
+  document.getElementById('resultsChips').innerHTML = [
+    `<span class="chip green">✓ ${correct} correct</span>`,
+    `<span class="chip red">✗ ${total-correct} incorrect</span>`,
+    `<span class="chip yellow">⚡ ${quizPoints} pts earned</span>`,
+    `<span class="chip blue">📅 ${quizQueue.length} questions reviewed</span>`,
+  ].join('');
+
+  // ── Breakdown table ──
+  document.getElementById('breakdownTable').innerHTML =
+    `<div class="breakdown-row header">
+      <div>#</div><div>Question</div><div>Result</div><div>Next Review</div>
+    </div>` +
+    quizResults.map((r,i) => {
+      const q = quizQueue[i];
+      const nextDate = new Date(q.nextReview);
+      const daysUntil = Math.max(0, Math.round((q.nextReview - Date.now()) / 86400000));
+      const dateStr = nextDate.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+      const daysLabel = daysUntil===0?'Today':daysUntil===1?'Tomorrow':`In ${daysUntil} day${daysUntil!==1?'s':''}`;
+      return `<div class="breakdown-row ${r.wasCorrect?'correct-row':'incorrect-row'}">
+        <div class="bd-num">${i+1}</div>
+        <div class="bd-q">
+          <div>${r.text.length>90?r.text.slice(0,88)+'…':r.text}</div>
+          ${!r.wasCorrect && q.explanation ? `<div class="bd-explanation">💡 ${q.explanation}</div>` : ''}
+          ${!r.wasCorrect ? `<div class="bd-explanation" style="display:block;color:var(--danger);font-size:.7rem;margin-top:3px">Correct: ${q.options[q.correct]}</div>` : ''}
+        </div>
+        <div class="bd-result ${r.wasCorrect?'ok':'no'}">${r.wasCorrect?'✓ Correct':'✗ Wrong'}</div>
+        <div class="bd-next">
+          <div class="next-date">${daysLabel}</div>
+          <div>${dateStr}</div>
+          <div class="interval-badge">Every ${q.interval}d · EF ${q.ef.toFixed(1)}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+  // ── Review timeline ──
+  // Group questions by their nextReview date bucket
+  const groups = {};
+  quizResults.forEach((r,i) => {
+    const q = quizQueue[i];
+    const daysUntil = Math.max(0, Math.round((q.nextReview - Date.now()) / 86400000));
+    const dateKey = new Date(q.nextReview).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+    const bucket = daysUntil===0?'today':daysUntil===1?'tomorrow':`day_${daysUntil}`;
+    if (!groups[bucket]) groups[bucket] = { label: daysUntil===0?'Today':daysUntil===1?'Tomorrow':dateKey, days: daysUntil, items:[] };
+    groups[bucket].items.push({ text: r.text, wasCorrect: r.wasCorrect, unit: q.unit });
+  });
+  const sorted = Object.values(groups).sort((a,b)=>a.days-b.days);
+  document.getElementById('timelineList').innerHTML = sorted.map(g => {
+    const qs = g.items.map(item => {
+      const dotColor = item.wasCorrect ? 'var(--accent)' : 'var(--danger)';
+      const unitIcon = UNITS[item.unit]?.icon || '📚';
+      return `<div class="timeline-q">
+        <div class="tl-dot" style="background:${dotColor}"></div>
+        <div><span style="opacity:.5">${unitIcon}</span> ${item.text.length>80?item.text.slice(0,78)+'…':item.text}</div>
+      </div>`;
+    }).join('');
+    return `<div class="timeline-group">
+      <div class="timeline-date">${g.label}<span class="tl-badge">${g.items.length}</span></div>
+      ${qs}
+    </div>`;
+  }).join('') || `<div style="padding:32px;text-align:center;color:var(--muted);font-size:.82rem">No review items scheduled.</div>`;
+
+  // Reset tab to breakdown
+  document.querySelectorAll('.results-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.results-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tabBreakdown').classList.add('active');
+  document.querySelector('.results-tab').classList.add('active');
+
+  showScreen('resultsScreen');
+}
+
+
+// ══════════════════════════════════════════
+//  QUESTION BANK
+// ══════════════════════════════════════════
+let pendingDeleteIdx = null;
+
+function renderBank() {
+  if (!userPerf) return;
+  const search = (document.getElementById('bankSearch').value || '').toLowerCase();
+  const unitFilter = parseInt(document.getElementById('bankUnitFilter').value);
+  const letters = ['A','B','C','D'];
+
+  const filtered = questionBank.map((q, idx) => ({q, idx}))
+    .filter(({q}) => unitFilter < 0 || q.unit === unitFilter)
+    .filter(({q}) => !search || q.text.toLowerCase().includes(search) || q.options.some(o => o.toLowerCase().includes(search)));
+
+  document.getElementById('bankCount').textContent = filtered.length + ' question' + (filtered.length !== 1 ? 's' : '');
+
+  const container = document.getElementById('bankContent');
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="bank-empty">No questions match your filter.</div>';
+    return;
+  }
+
+  // Group by unit
+  const byUnit = {};
+  filtered.forEach(({q, idx}) => {
+    if (!byUnit[q.unit]) byUnit[q.unit] = [];
+    byUnit[q.unit].push({q, idx});
+  });
+
+  container.innerHTML = '';
+  Object.keys(byUnit).sort((a,b) => a - b).forEach(ui => {
+    const u = UNITS[ui];
+    const items = byUnit[ui];
+
+    const section = document.createElement('div');
+    section.className = 'bank-unit-section';
+    section.innerHTML = `<div class="bank-unit-header">
+      <span class="bank-unit-icon">${u.icon}</span>
+      <span class="bank-unit-name">${u.name}</span>
+      <span class="bank-unit-badge">${items.length} question${items.length !== 1 ? 's' : ''}</span>
+    </div>`;
+
+    const list = document.createElement('div');
+    list.className = 'bank-q-list';
+
+    items.forEach(({q, idx}) => {
+      const acc = q.attempt_count > 0 ? Math.round((q.correct_count / q.attempt_count) * 100) : null;
+      const accClass = acc === null ? 'none' : acc >= 70 ? 'good' : acc >= 40 ? 'mid' : 'bad';
+      const accLabel = acc === null ? 'Not attempted' : acc + '% accuracy';
+      const nextDate = q.nextReview ? new Date(q.nextReview).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : '–';
+
+      const card = document.createElement('div');
+      card.className = 'bank-q-card';
+
+      // Header
+      const header = document.createElement('div');
+      header.className = 'bank-q-header';
+      header.innerHTML = `
+        <span class="bank-q-num">#${idx + 1}</span>
+        <span class="bank-q-text">${q.text}</span>
+        <div class="bank-q-meta">
+          <span class="bank-q-accuracy ${accClass}">${accLabel}</span>
+          <span class="bank-q-expand">▶</span>
+        </div>`;
+      header.addEventListener('click', () => card.classList.toggle('expanded'));
+
+      // Detail
+      const detail = document.createElement('div');
+      detail.className = 'bank-q-detail';
+
+      // Options
+      const optGrid = document.createElement('div');
+      optGrid.className = 'bank-q-options';
+      q.options.forEach((opt, oi) => {
+        const optEl = document.createElement('div');
+        optEl.className = 'bank-opt' + (oi === q.correct ? ' is-correct' : '');
+        optEl.innerHTML = `<span class="bank-opt-letter">${letters[oi]}</span><span>${opt}${oi === q.correct ? ' ✓' : ''}</span>`;
+        optGrid.appendChild(optEl);
+      });
+      detail.appendChild(optGrid);
+
+      // Explanation
+      if (q.explanation) {
+        const expl = document.createElement('div');
+        expl.className = 'bank-q-explanation';
+        expl.innerHTML = `<strong>💡 Explanation:</strong> ${q.explanation}`;
+        detail.appendChild(expl);
+      }
+
+      // Stats
+      const stats = document.createElement('div');
+      stats.className = 'bank-q-stats';
+      stats.innerHTML = `
+        <span class="bank-stat-chip">Attempts: ${q.attempt_count || 0}</span>
+        <span class="bank-stat-chip">Correct: ${q.correct_count || 0}</span>
+        <span class="bank-stat-chip">Interval: ${q.interval || 1}d</span>
+        <span class="bank-stat-chip">EF: ${q.ef ? q.ef.toFixed(2) : '2.50'}</span>
+        <span class="bank-stat-chip">Next review: ${nextDate}</span>`;
+      detail.appendChild(stats);
+
+      // Delete button — capture idx in closure
+      const delBtn = document.createElement('button');
+      delBtn.className = 'bank-delete-btn';
+      delBtn.textContent = '🗑 Delete Question';
+      delBtn.addEventListener('click', () => openDeleteModal(idx));
+      detail.appendChild(delBtn);
+
+      card.appendChild(header);
+      card.appendChild(detail);
+      list.appendChild(card);
+    });
+
+    section.appendChild(list);
+    container.appendChild(section);
+  });
+}
+
+
+function openDeleteModal(idx) {
+  pendingDeleteIdx = idx;
+  const q = questionBank[idx];
+  document.getElementById('deleteModal').classList.remove('hidden');
+  document.getElementById('deleteModalBody').textContent =
+    '"' + (q.text.length > 60 ? q.text.slice(0,58)+'…' : q.text) + '" — this cannot be undone.';
+}
+function closeDeleteModal() {
+  pendingDeleteIdx = null;
+  document.getElementById('deleteModal').classList.add('hidden');
+}
+function confirmDelete() {
+  if (pendingDeleteIdx === null) return;
+  questionBank.splice(pendingDeleteIdx, 1);
+  // Recalculate unit mastery after deletion
+  UNITS.forEach((_,i)=>{
+    const qs = questionBank.filter(q=>q.unit===i && (q.attempt_count||0)>0);
+    if (!qs.length) { userPerf.unitMastery[i]=0; return; }
+    userPerf.unitMastery[i] = Math.round(qs.reduce((s,q)=>s+(q.correct_count/q.attempt_count)*100,0)/qs.length);
+  });
+  persist();
+  closeDeleteModal();
+  renderBank();
+  showToast('Question deleted.', 'red');
+}
+
+// ══════════════════════════════════════════
+//  QUIT MODAL
+// ══════════════════════════════════════════
+function openQuitModal() {
+  document.getElementById('quitModal').classList.remove('hidden');
+}
+function closeQuitModal() {
+  document.getElementById('quitModal').classList.add('hidden');
+}
+function confirmQuit() {
+  closeQuitModal();
+  clearInterval(timerInterval);
+  // Save any answered questions' SM-2 updates already applied
+  persist();
+  nav('quizSelectScreen');
+}
+
+// ══════════════════════════════════════════
+//  RESULTS TABS
+// ══════════════════════════════════════════
+function switchTab(panelId, btn) {
+  document.querySelectorAll('.results-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.results-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(panelId).classList.add('active');
+  btn.classList.add('active');
+}
+
+
+function saveQuestion() {
+  const text = document.getElementById('addQText').value.trim();
+  const opts = [0,1,2,3].map(i=>document.getElementById('addOpt'+i).value.trim());
+  const cr = document.querySelector('input[name="cr"]:checked');
+  const unit = parseInt(document.getElementById('addUnit').value);
+  const expl = document.getElementById('addExplain').value.trim();
+  if (!text) { showToast('Please enter a question.','red'); return; }
+  if (opts.some(o=>!o)) { showToast('Please fill all 4 options.','red'); return; }
+  if (!cr) { showToast('Please select the correct answer.','red'); return; }
+  questionBank.push({unit, text, options:opts, correct:parseInt(cr.value), explanation:expl, ef:2.5, interval:1, n:0, nextReview:Date.now(), correct_count:0, attempt_count:0});
+  persist();
+  showToast('Question saved!','green');
+  document.getElementById('addQText').value='';
+  [0,1,2,3].forEach(i=>document.getElementById('addOpt'+i).value='');
+  document.getElementById('addExplain').value='';
+  cr.checked=false;
+}
+
+// ══════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════
+let toastTmt;
+function showToast(msg, type) {
+  const ex=document.querySelector('.toast'); if(ex) ex.remove();
+  const t=document.createElement('div'); t.className=`toast ${type}`; t.textContent=msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTmt); toastTmt=setTimeout(()=>t.remove(), 3500);
+}
+</script>
+</body>
+</html>
